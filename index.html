@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#215b47"><link rel="icon" href="data:,"><title>Зелёный заслон • Демьяненко</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#203e34;background:radial-gradient(#d7e3cf 1px,transparent 1.3px) 0 0/19px 19px,#f3f6e9;font:16px 'Segoe UI',Arial,sans-serif;user-select:none}main{width:min(96vw,1120px,calc((100dvh - 226px)*1.8572));min-width:min(96vw,560px);margin:0 auto;padding:10px 0}header,.row,nav,.tools,#tray,button,.stat{display:flex;align-items:center}header,.row,nav{justify-content:space-between}header{height:52px}h1{font-size:clamp(20px,2.4vw,31px);letter-spacing:-1.1px;display:flex;align-items:center;gap:10px;margin:0;font-weight:800}button{font:inherit;font-weight:650;border:1px solid #c7d4be;box-shadow:0 3px #cdd9bf;background:#fffef7;color:inherit;justify-content:center;cursor:pointer;border-radius:13px;gap:7px;padding:0 12px;height:40px}button:hover{background:#edf6d9}button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.5;cursor:default}.stat{gap:7px;font-weight:700;font-size:15px}.stat b{font-size:18px}.tools{gap:8px}.row{height:40px;font-size:15px;gap:12px}.level{font-size:13px;font-weight:800;letter-spacing:1px;background:#215b47;color:white;border-radius:8px;padding:6px 12px;white-space:nowrap}#hint{flex:1;font-weight:550}#board{position:relative;border-radius:20px;box-shadow:0 5px #739d56,0 12px 20px #33563721;overflow:hidden;background:#aed57d;outline:2px solid #739d56; margin:4px 0 15px}#map{display:block;width:100%;touch-action:none;cursor:crosshair}nav{background:#fffef6;border:1px solid #ccd7c0;box-shadow:0 4px #dce5ce;padding:8px 12px;border-radius:18px;gap:10px}#tray{gap:8px;flex:1;justify-content:center}#tray button{height:66px;flex:1;max-width:122px;min-width:0;padding:2px;touch-action:none;cursor:grab;background:#eff4df}#tray .sel{outline:3px solid #32805c;background:#d9f4b2}#tray .used{background:#e8e9de;box-shadow:none}#tray .used canvas{opacity:.3}#tray canvas{width:100%;height:100%;object-fit:contain}.caption{font-size:14px;font-weight:bold}.tools button{padding:0 10px}dialog{border:none;border-radius:22px;background:#fffef5;color:inherit;padding:26px;width:min(410px,92vw);text-align:center;box-shadow:0 14px 80px #102e2550}dialog::backdrop{background:#132f2866}h2{font-size:25px;margin:10px 0}p{line-height:1.45;margin:10px 0 18px}dialog button{margin:8px auto;width:100%}.go{background:#226449;color:white;box-shadow:0 3px #133e2d;border:0;height:45px}.go:hover{background:#307c55}#ghost{position:fixed;pointer-events:none;display:none;z-index:5;opacity:.9}#example{width:100%;border-radius:14px}svg{flex-shrink:0}#next{height:32px;font-size:14px}button[hidden]{display:none}
+@media(max-width:760px){.caption,.label{display:none}header{height:43px}.stat,.row{font-size:12px}.stat{gap:3px}.stat b{font-size:14px}#tray,.tools,nav{gap:5px}nav{padding:6px}.tools button{padding:0 7px}.row{height:auto;min-height:44px}.level{font-size:10px;padding:5px}#tray button{height:52px}h1{gap:4px}h1 svg{width:30px}main{padding-top:2px}}
+@media(max-width:540px){nav{flex-wrap:wrap;justify-content:center}#tray{flex-basis:100%}.label{display:inline}.tools{font-size:13px}.stat span{display:none}#board{border-radius:11px}}
+</style>
+<main><header><h1><svg viewBox="0 0 48 48" width="44"><rect width="48" height="48" rx="14" fill="#215b47"/><path fill="#d2eb78" d="M25 29Q20 9 40 9Q41 29 25 29M22 33Q4 33 7 17Q23 17 22 33"/><path d="M23 39Q22 25 34 16M23 35L13 24" fill="none" stroke="#fff9cd" stroke-width="2.5" stroke-linecap="round"/></svg>Зелёный заслон</h1>
+<div class="tools"><div class="stat"><svg width="26" viewBox="0 0 28 28"><path d="M4 13L14 4 24 13V25H4Z" fill="#f3c677"/><path d="M2 14L14 3 26 14" stroke="#b65c36" stroke-width="4" fill="none"/><path fill="#795937" d="M11 16H17V25H11Z"/></svg><span>Защищено домов</span><b id="score"></b></div><button id="help" aria-label="Как играть">?</button></div></header>
+<div class="row"><div class="level" id="level"></div><div id="hint" aria-live="polite"></div><button id="tip" title="Поставить одно кашпо по решению">Подсказка</button><button id="next" class="go" hidden>Дальше →</button></div>
+<div id="board"><canvas id="map" width="2080" height="1120"></canvas></div>
+<nav><div class="caption">Кашпо</div><div id="tray"></div><div class="tools"><button id="rotate" title="Повернуть (R)"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M21 11a9 9 0 1 0-3 8M21 4v7h-7"/></svg><span class="label">Повернуть</span></button><button id="undo" title="Отменить ход" aria-label="Отменить ход"><svg width="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.4"><path d="M9 5L3 11 9 17M3 11H15Q22 11 20 18"/></svg></button><button id="restart" title="Начать уровень заново" aria-label="Начать заново">↺</button></div></nav></main>
+<dialog id="modal"><canvas id="example" width="680" height="164"></canvas><h2 id="title"></h2><p id="desc"></p><button class="go" id="ok">Начать игру</button><button id="other" hidden></button></dialog><canvas id="ghost"></canvas>
+<script>
+const $=s=>document.getElementById(s),map=$('map'),modal=$('modal'),tray=$('tray'),ghost=$('ghost'),ctx=map.getContext('2d')
+let c=ctx;ctx.scale(2,2)
+const pi=Math.PI,cos=Math.cos,sin=Math.sin,rand=n=>Math.floor(Math.random()*n),key=([x,y])=>x+y*13,center=([x,y])=>[x*80+40,y*80+40]
+function box(x,y,w,h,r,col){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*pi);c.fill()}
+function line(x,y,a,b,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke()}
+function poly(a,col){c.fillStyle=col;c.beginPath();for(let p of a)c.lineTo(...p);c.closePath();c.fill()}
+function at(x,y,fn){c.save();c.translate(x,y);fn();c.restore()}
+function tree(x,y,r){dot(x+3,y+5,r,'#42633040');dot(x,y,r,'#376d49');dot(x-1,y-3,r*.93,'#579947');dot(x-r*.32,y-r*.46,r*.54,'#8dc44e');dot(x+r*.36,y-r*.31,r*.29,'#80b548')}
+const city=new Image();city.src='city.png'
+const sheet=document.createElement('canvas');sheet.width=2080;sheet.height=1120
+function sprite(i,x,y,size){
+ if(!city.naturalWidth)return
+ const sy=i<3?0:526,sh=i<3?523:498
+ c.drawImage(city,i%3*512,sy,512,sh,x-size/2,y-size/2,size,size)
+}
+function home(i){sprite(i%3,0,i%3?0:-6,80)}
+function machine(){sprite(3,0,0,80)}
+function route(a,b){
+let dx=b[0]-a[0],dy=b[1]-a[1],t=1.5/Math.max(Math.abs(dx),Math.abs(dy))
+return ray([a[0]+t*dx,a[1]+t*dy],b)
+}
+function routes(){
+let r=[]
+for(let h of houses)for(let s of sites){
+let v=route(s,h)
+if(sites.some(a=>a!==s&&Array.from({length:51},(_,i)=>v.a.map((x,j)=>x+(h[j]-x)*i/50)).some(p=>Math.max(Math.abs(p[0]-a[0]),Math.abs(p[1]-a[1]))<1.6)))continue
+v.source=s;r.push(v)}
+return r}
+function ground(){
+c=sheet.getContext('2d');c.setTransform(2,0,0,2,0,0)
+let seed=741;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+box(0,0,1040,560,0,'#908e84')
+for(let y=0;y<7;y++)for(let x=0;x<13;x++)at(...center([x,y]),()=>{
+let street=road([x,y]),k=x+13*y
+box(-39,-39,78,78,2,street?'#858b8e':k%4?'#d8d1bf':'#cdc8b7')
+if(street){
+ for(let f of [-1,1]){
+ if(y===3&&x!==2&&x!==10)line(-38,34*f,38,34*f,2,'#efe8cf')
+ if(y!==3)line(34*f,-38,34*f,38,2,'#efe8cf')}
+ if(y==3){line(-35,0,-12,0,2,'#ede7d6');line(6,0,29,0,2,'#ede7d6')}
+ else if(y==2||y==4)for(let a=-27;a<32;a+=11)box(a-3,y===2?10:-32,6,22,0,'#e3ddca')
+ else line(0,-24,0,4,2,'#ece8d8')
+}else{
+ for(let j=0;j<4;j++)line(-38,-31+j*19,38,-31+j*19,.7,'#aca89b70')
+ for(let j=0;j<3;j++)line(-32+j*31,-38,-32+j*31,38,.7,'#aca89b70')
+ if(k%7==3){dot(18,16,10,'#938c80');dot(18,16,8,'#bbb6a6');for(let j=-4;j<=4;j+=4)line(13,16+j,23,16+j,1,'#797c79')}
+ if(!houses.some(v=>key(v)===k)&&(x==0||x==12||y==0||y==6)&&k%5<2){box(-34,-34,68,68,7,'#a5aa80');sprite(5,0,0,57)}
+}
+for(let j=0;j<14;j++){let a=rnd()*70-35,b=rnd()*70-35;line(a,b,a+4*rnd(),b-rnd()*4,.8,'#473c3133')}
+})
+for(let a of sites)at(...center(a),()=>{
+box(-120,-120,240,240,3,'#c8a479')
+for(let j=0;j<270;j++){let x=rnd()*224-112,y=rnd()*224-112;line(x,y,x+rnd()*6,y-2,1+rnd()*2,'#543d273b')}
+for(let y of [-65,69])for(let x=-90;x<95;x+=7)line(x,y,x+2,y+7,2,'#70543266')
+for(let k=0;k<4;k++){
+ let gaps=paths.filter(v=>v.source===a).map(v=>{let [x,y]=center(v.a),[u,w]=center(a);x-=u;y-=w;return [[x,y],[y,-x],[-x,-y],[-y,x]][k]}).filter(v=>v[1]<-97).map(v=>v[0])
+ c.save();c.rotate(k*pi/2)
+ for(let x=-120;x<120;x+=3){
+ if(gaps.some(g=>Math.abs(g-x)<18))continue
+ box(x,-126,3.3,18,0,'#2d3e48');box(x,-123,3.2,12,0,x%2?'#627886':'#91a1a1')
+ if(x%30===0)box(x,-128,5,21,0,'#384b55')
+ }
+ for(let x of gaps)for(let f of [-1,1])if(Math.abs(x+f*19)<121){
+ box(x+f*19-4,-130,9,23,1,'#392f29');for(let u=0;u<3;u++)line(x+f*19-3,-126+u*7,x+f*19+3,-128+u*7,3,'#ffc251')}
+ c.restore()
+}
+for(let j=0;j<4;j++)box(-95,-94+j*7,52,5,1,'#8e5f3d')
+for(let j=0;j<13;j++)dot(50+rnd()*46,52+rnd()*33,4+rnd()*8,'#8c7965')
+sprite(3,-22,13,141);sprite(4,58,-62,91)
+})
+for(let j=0;j<21000;j++)dot(rnd()*1040,rnd()*560,rnd()*1.25,j%2?'#3d362521':'#ffffed33')
+c=ctx
+}
+const conifer=new Image()
+conifer.src='thuja.png'
+function bed(shape,i){
+const round=shape.length===1
+function hull(w,h,y,color){
+ for(let [a,b] of shape){
+ let x=a*80,Y=b*80+y
+ box(x-w,Y-h,w*2,h*2,round?h:4,color)
+ if(shape.some(([u,v])=>u===a+1&&v===b))box(x,Y-h,80,h*2,0,color)
+ if(shape.some(([u,v])=>v===b+1&&u===a))box(x-w,Y,w*2,80,0,color)
+ }}
+c.save()
+hull(33,22,12,'#273134')
+hull(31,20,12,'#925531')
+for(let [x,y] of shape)at(x*80,y*80,()=>{
+ if(!shape.some(([a,b])=>a===x&&b===y+1)){
+ let w=shape.some(([a,b])=>a===x+1&&b===y)?48:28
+ if(!round){for(let j of [16,22,28]){line(-29,j,w,j+.5,1.3,'#492d21');line(-28,j+2,w,j+1,1,'#e6ab67')}
+ for(let a of [-26,26])dot(a,25,1.3,'#302f2a')}
+ else for(let j=-4;j<=4;j++){let a=j*6;line(a,12,a*.95,30-j*j*.45,2,'#633c28');line(a+2,12,a*.95+2,29-j*j*.45,1.3,'#cd8950')}
+ }
+})
+hull(33,19,-3,'#202a2e');hull(31,17,-3,'#d99654');hull(27,14,-3,'#513927')
+let trees=shape.map(([x,y])=>[x*80,y*80])
+for(let [x,y] of shape)for(let [a,b] of shape)if(a===x+1&&b===y||b===y+1&&a===x)trees.push([(a+x)*40,(b+y)*40])
+trees.sort((a,b)=>a[1]-b[1]||a[0]-b[0])
+for(let [x,y] of trees){
+ if(conifer.naturalWidth)c.drawImage(conifer,x-29,y-39,58,53)
+ else tree(x,y-10,19)
+}
+c.restore()}
+const road=([x,y])=>x===2||x===10||y===3
+const shapes=[[[0,0]],[[0,0],[1,0]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[2,0],[3,0]],[[0,0],[0,1],[1,1]]]
+const stages=[[3,[0,1,0]],[5,[1,4,0]],[6,[2,4,1]],[7,[3,1,4,0]],[6,[4,3,2,1]],[8,[4,4,3,2,0]]]
+let level=0,houses=[],sites=[],paths=[],pieces=[],sel=-1,history=[],drag=null,hover=null,won=false,answer=[],tutorial=true,mode='menu'
+const offset=(shape,[x,y])=>shape.map(([a,b])=>[a+x,b+y])
+function turn(s){let m=Math.max(...s.map(p=>p[1]));return s.map(([x,y])=>[m-y,x]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])}
+const inside=([x,y])=>x>=0&&y>=0&&x<13&&y<7
+const site=([x,y])=>sites.some(([a,b])=>Math.abs(a-x)<=1&&Math.abs(b-y)<=1)
+const valid=p=>inside(p)&&!site(p)&&!houses.some(q=>key(q)==key(p))
+function ray(a,b){
+let pts=[],dx=b[0]-a[0],dy=b[1]-a[1]
+for(let m=1;m<100;m++){let t=m/100,x=a[0]+t*dx,y=a[1]+t*dy,p=[Math.round(x),Math.round(y)]
+if(Math.abs(x-p[0])<.46&&Math.abs(y-p[1])<.46&&!pts.some(q=>key(q)==key(p)))pts.push(p)}
+return {a,b,pts:pts.filter(valid)}
+}
+function solve(types){
+let masks=Array(91).fill(0)
+paths.forEach((p,i)=>p.pts.forEach(v=>masks[key(v)]|=1<<i))
+let moves=types.map((type,i)=>{
+let s=shapes[type],out=[]
+for(let j=0;j<(type==0?1:type==4?4:2);j++,s=turn(s))for(let k=0;k<91;k++){
+let p=[k%13,Math.floor(k/13)],v=offset(s,p)
+if(v.every(valid)){let cells=v.map(key),mask=cells.reduce((a,b)=>a|masks[b],0);if(mask)out.push({i,p,s,cells,mask})}}
+return out}).flat()
+let budget=2500
+function go(left,used,busy){
+if(!left)return []
+if(--budget<0)return null
+let cand=moves.filter(m=>(m.mask&(left&-left))&&!(used&(1<<m.i))&&!m.cells.some(k=>busy.includes(k))).sort((a,b)=>bits(b.mask&left)-bits(a.mask&left))
+for(let m of cand){let r=go(left&~m.mask,used|1<<m.i,busy.concat(m.cells));if(r)return [m,...r];if(budget<0)break}
+return null}
+function bits(v){let n=0;while(v){n++;v&=v-1}return n}
+return go((1<<paths.length)-1,0,[])
+}
+function playable(types){
+ if(houses.length!==stages[level][0]||houses.some(road)||paths.some(r=>!r.pts.length)||houses.some(h=>!paths.find(p=>p.b===h)))return false
+ let plan=solve(types)
+ if(!plan)return false
+ pieces=types.map(t=>({t,s:shapes[t],p:null}))
+ for(let {i,s,p} of plan){
+ let q=pieces[i].s,turns=0
+ while(turns<4&&JSON.stringify(q)!==JSON.stringify(s)){q=turn(q);turns++}
+ if(turns===4||!fits(i,p,q))return false
+ pieces[i]={t:types[i],s:q,p}
+ }
+ if(!paths.every(r=>r.pts.some(blocked)))return false
+ answer=plan;return true
+}
+function generate(n){
+level=n;let [count,types]=stages[n]
+sites=n<4?[[6,3]]:[[4,3],[8,3]]
+const reserve=[[[1,1],[11,2],[1,5]],[[1,6],[0,0],[0,4],[5,0],[11,4]],[[11,2],[4,6],[0,0],[1,4],[6,6],[8,0]],[[8,6],[3,6],[1,5],[9,0],[6,6],[12,1],[3,0]],[[0,0],[9,0],[7,6],[11,6],[1,6],[11,1]],[[7,0],[12,2],[9,0],[1,1],[8,6],[5,0],[11,6],[0,6]]]
+for(let tries=0;tries<=32;tries++){
+ houses=[]
+ if(!n||tries===32)houses=reserve[n]
+ else{
+ let pool=Array.from({length:91},(_,k)=>[k%13,Math.floor(k/13)]).filter(([x,y])=>(x<2||x>10||y==0||y==6)&&!road([x,y]))
+ while(pool.length&&houses.length<count){let p=pool.splice(rand(pool.length),1)[0];if(houses.every(([x,y])=>Math.hypot(x-p[0],y-p[1])>=2))houses.push(p)}
+ }
+ paths=routes()
+ if(playable(types))break
+}
+ground();reset()
+}
+function tip(){
+if(won||drag)return
+let match=m=>pieces[m.i].p&&offset(pieces[m.i].s,pieces[m.i].p).every(q=>m.cells.includes(key(q)))
+let m=answer.find(v=>!match(v));if(!m)return
+remember()
+for(let [j,v] of pieces.entries())if(v.p&&offset(v.s,v.p).some(q=>m.cells.includes(key(q))))v.p=null
+pieces[m.i].p=m.p;pieces[m.i].s=m.s;sel=-1;hover=null;refresh()
+if(!won)$('hint').textContent='Одно кашпо на месте. Подсказку можно отменить стрелкой.'
+}
+$('tip').onclick=tip
+function reset(){pieces=stages[level][1].map(t=>({t,s:shapes[t],p:null}));history=[];sel=-1;won=false;hover=drag=null;refresh()}
+function blocked(v){return pieces.some(m=>m.p&&offset(m.s,m.p).some(q=>key(q)==key(v)))}
+function fits(i,p,s=pieces[i].s){return offset(s,p).every(v=>valid(v)&&!pieces.some((m,j)=>j!=i&&m.p&&offset(m.s,m.p).some(q=>key(q)==key(v))))}
+function icon(canvas,s,i){
+canvas.width=320;canvas.height=160;c=canvas.getContext('2d')
+let w=Math.max(...s.map(p=>p[0]))+1,h=Math.max(...s.map(p=>p[1]))+1,z=Math.min(1.9,3.8/w,1.9/h)
+c.translate(160-40*z*(w-1),80-40*z*(h-1));c.scale(z,z);bed(s,i);c=ctx
+}
+function refresh(){
+tray.replaceChildren()
+pieces.forEach((m,i)=>{let b=document.createElement('button'),a=document.createElement('canvas');b.append(a);b.className=i===sel?'sel':m.p?'used':'';b.title=['Круглое','Двойное','Тройное','Длинное','Угловое'][m.t]+' кашпо';b.setAttribute('aria-label',b.title);icon(a,m.s,i);b.onpointerdown=e=>begin(e,i,false);b.onclick=e=>{if(!e.detail){sel=i;refresh()}};tray.append(b)})
+$('rotate').disabled=sel<0||pieces[sel].t===0||won
+$('undo').disabled=!history.length
+$('level').textContent='УРОВЕНЬ '+(level+1)+' / 6'
+let safe=houses.filter(h=>paths.filter(r=>r.b===h).every(r=>r.pts.some(blocked))).length
+$('score').textContent=safe+' / '+houses.length
+let solved=safe===houses.length
+if(solved&&!won)setTimeout(()=>{if(won&&!modal.open&&!book.open){mode='victory';illustration();show(level===5?'Все уровни пройдены!':'Уровень '+(level+1)+' пройден!', 'Все дома защищены от пыли. Использовано кашпо: '+pieces.filter(m=>m.p).length+' из '+pieces.length+'.',level===5?'Играть заново':'Следующий уровень →',advance,'В меню',menu)}},430)
+won=solved;$('tip').disabled=won
+$('rotate').disabled=won||sel<0||pieces[sel].t===0;$('next').hidden=true
+$('next').textContent=level==5?'Итоги →':'Дальше →'
+$('hint').textContent=won?'Все дома защищены!':sel>=0?'Поворот в руке — R (К) или правая кнопка мыши.':pieces.every(m=>m.p)?'Переставьте кашпо с поля или верните их вниз.':level>=4?'Закройте все пути пыли от двух строек.':'Перекройте кашпо пути пыли от разрывов в заборе.'
+}
+function remember(){history.push(structuredClone(pieces))}
+function place(i,p,s=pieces[i].s){if(!fits(i,p,s))return false;remember();pieces[i].s=s;pieces[i].p=p;sel=-1;refresh();draw(performance.now());return true}
+function rotate(){if(sel<0||won||pieces[sel].t===0)return;
+if(drag){
+ let [x,y]=drag.off,h=Math.max(...drag.s.map(v=>v[1]))
+ drag.off=[h-y,x]
+ if(hover)hover=[hover[0]+x-drag.off[0],hover[1]+y-drag.off[1]]
+ drag.s=turn(drag.s);drag.rotated=true;icon(ghost,drag.s,sel);draw(performance.now());return
+}let m=pieces[sel],s=m.s;m.s=turn(s);if(m.p&&!fits(sel,m.p)){m.s=s;$('hint').textContent='Здесь мало места для поворота. Переместите кашпо.';return}m.s=s;remember();m.s=turn(s);hover=null;refresh()}
+function cell(e){let r=map.getBoundingClientRect();return [Math.floor((e.clientX-r.left)*13/r.width),Math.floor((e.clientY-r.top)*7/r.height)]}
+function begin(e,i,from){
+if(won||e.button!==0||drag)return;e.preventDefault();hover=null
+let m=pieces[i],v=cell(e);sel=i
+drag={i,from,s:m.s,id:e.pointerId,x:e.clientX,y:e.clientY,off:from?[v[0]-m.p[0],v[1]-m.p[1]]:m.s[0]}
+icon(ghost,m.s,i);refresh()
+}
+map.onpointerdown=e=>{if(won||e.button!==0||drag)return;let p=cell(e),i=pieces.findIndex(m=>m.p&&offset(m.s,m.p).some(v=>key(p)==key(v)))
+if(i>=0)begin(e,i,true);else if(sel>=0&&!place(sel,p.map((z,j)=>z-pieces[sel].s[0][j])))$('hint').textContent='Клумба не помещается. Нужны свободные клетки.'}
+function anchor(e){return cell(e).map((a,j)=>a-drag.off[j])}
+window.addEventListener('pointermove',e=>{
+if(!drag||e.pointerId!==drag.id){if(!drag)hover=e.target===map&&sel>=0?cell(e).map((z,j)=>z-pieces[sel].s[0][j]):null;return}
+if(e.button===2&&(e.buttons&2)){rotate();return}
+if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4&&!drag.moved)return
+drag.moved=true;hover=anchor(e)
+Object.assign(ghost.style,{width:'130px',left:e.clientX-65+'px',top:e.clientY-78+'px',display:inside(cell(e))?'none':'block'})
+})
+window.addEventListener("blur",()=>{if(drag){drag=null;hover=null;ghost.style.display="none";refresh()}})
+function release(e){
+if(!drag||drag.id!==e.pointerId)return
+let {i,moved,from,s,rotated}=drag,p=anchor(e);drag=null;hover=null;ghost.style.display='none'
+if(rotated&&!moved&&e.type==='pointerup'&&(!from||fits(i,pieces[i].p,s))){remember();pieces[i].s=s}if(moved&&e.type==='pointerup'){
+if(inside(cell(e))){if(place(i,p,s))return;refresh();$('hint').textContent='Здесь клумба не помещается. Попробуйте соседнюю клетку.';return}
+if(from&&e.clientY>=tray.getBoundingClientRect().top-10){remember();pieces[i].p=null;sel=-1}}
+refresh()
+}
+
+window.addEventListener('contextmenu',e=>{if(drag||e.target===map||tray.contains(e.target))e.preventDefault()})
+window.onpointerup=window.onpointercancel=release
+$('rotate').onclick=rotate
+$('undo').onclick=()=>{if(history.length){pieces=history.pop();sel=-1;refresh()}}
+$('restart').onclick=reset
+window.onkeydown=e=>{if(modal.open||book.open||e.ctrlKey||e.metaKey)return;if((e.code==='KeyR'||e.key.toLowerCase()==='r'||e.key.toLowerCase()==='к')&&!e.repeat)rotate();if(drag){if(e.key==='Escape'){drag=null;hover=null;ghost.style.display='none';sel=-1;refresh()}return}if(e.key==='Escape'){sel=-1;refresh()}}
+
+function draw(t){c=ctx;c.drawImage(sheet,0,0,1040,560);let danger=new Set(),preview=drag?.moved&&hover&&fits(sel,hover,drag.s)?offset(drag.s,hover):null
+paths.forEach(({a,b,pts},i)=>{
+let stop=pts.find(q=>preview?preview.some(v=>key(v)===key(q))||pieces.some((m,j)=>j!==sel&&m.p&&offset(m.s,m.p).some(v=>key(v)===key(q))):blocked(q)),[x,y]=center(a),[u,v]=center(b)
+if(!stop)danger.add(b)
+let len=Math.hypot(u-x,v-y),dx=(u-x)/len,dy=(v-y)/len
+if(stop){let [h,k]=center(stop);len=Math.max(2,(h-x)*dx+(k-y)*dy-13)}
+let col=stop?'#b88749':'#d74818'
+dot(x,y,7,'#ffb847');dot(x,y,4,'#e2531d');line(x,y,x+dx*len,y+dy*len,31,col+'24')
+line(x,y,x+dx*len,y+dy*len,4,col+'88')
+for(let j=0;j<41;j++){let f=(j*.618+i*.27+t*.00027)%1,r=f*len,w=sin(j*403+i*16+t*.002)*(7+f*10)
+dot(x+dx*r-dy*w,y+dy*r+dx*w,2+j%6,j%3?col+'9a':'#ffe19db5')}
+})
+houses.forEach((v,i)=>at(...center(v),()=>{
+home(i)
+let bad=danger.has(v);dot(24,-23,15,'#fff9e7');dot(24,-23,12,bad?'#cf4726':'#237658')
+if(bad){line(24,-30,24,-22,3,'white');dot(24,-17,1.9,'white')}else{line(18,-23,22,-19,3,'white');line(22,-19,30,-27,3,'white')}
+}))
+pieces.forEach((m,i)=>{if(m.p&&!(preview&&drag?.i===i))at(...center(m.p),()=>{bed(m.s,i);if(sel===i)for(let [x,y] of m.s)dot(x*80,y*80,6,'white')})})
+if(hover&&sel>=0&&!won&&inside(hover)){let shape=drag?.s||pieces[sel].s,ok=fits(sel,hover,shape);at(...center(hover),()=>{c.globalAlpha=.72;bed(shape,sel);for(let [x,y] of shape)box(x*80-38,y*80-38,76,76,9,ok?'#ebffbb55':'#f0272777')})}
+if(won)for(let j=0;j<55;j++)box(j*313%1040,(j*83+t*.08)%580-10,7,10,2,['#ffce4d','#fffceb','#38a48d'][j%3])
+}
+let last=-100
+function frame(t){if(t-last>32&&!modal.open){draw(t);last=t}requestAnimationFrame(frame)}
+function show(title,desc,ok,action,other,extra){
+$('title').textContent=title;$('desc').textContent=desc;$('ok').textContent=ok;$('other').hidden=!other;$('other').textContent=other||''
+$('ok').onclick=()=>{modal.close();action()};$('other').onclick=()=>{modal.close();extra()}
+if(!modal.open)modal.showModal()
+}
+function illustration(){
+let a=$('example');a.width=680;a.height=164;c=a.getContext('2d');c.scale(2,2);box(0,0,340,82,0,'#ded7c9')
+for(let j=0;j<24;j++)dot(70+j*4,42+sin(j*5)*10,3+j%4,'#da7435aa')
+at(47,42,machine);at(169,42,()=>bed([[0,0]],1));at(293,40,()=>home(1));c=ctx
+}
+function guide(){mode='help';illustration();show('Защитите дома от пыли','Из щелей в заборе летит пыль. Перетащите кашпо снизу на свободную клетку с рыжим следом. На схеме улицы тоже доступны для посадки. У защищённого дома появится галочка. Закройте все пути от стройки к домам. Во время переноса нажмите R (К) или правую кнопку мыши для поворота.','Всё понятно',()=>{mode='game';tutorial=false},'В меню',menu)}
+function menu(){mode='menu';illustration();show('Зелёный заслон','Защитите жилой квартал от пыли со стройки. В игровой модели растения останавливают пыль полностью. В городе они задерживают только часть пыли.',won?(level==5?'Играть заново':'Следующий квартал'):history.length||!tutorial?'Продолжить игру':'Играть',()=>{if(won)advance();else if(tutorial)guide();else mode='game'},'Каталог изгородей',()=>catalog(0))}
+const cards=[
+['Прямая базовая','Вдоль забора','Деревянные секции ставят в ряд или под углом. Растения образуют непрерывную полосу, а отдельную секцию можно заменить. Для перестановки потребуется погрузчик.',2000,600,550,3,20000,32000,6500,9500],
+['Мобильная','У ворот стройплощадки','Общую ёмкость на колёсной раме можно отвести в сторону для проезда техники. Для площадки нужны ровное покрытие и фиксаторы колёс. Нагрузку рассчитывают с учётом влажного грунта.',2000,650,550,3,41000,64000,7000,11000],
+['Малая','В узком проходе','Одна туя в отдельном контейнере занимает мало места. Можно заполнить разрыв между секциями или расставить растения у входа. Между отдельно стоящими кронами останутся просветы.',600,600,560,1,6500,14500,1800,3200],
+['Дизайнерская','Во дворе после стройки','Вытянутые кашпо со скруглёнными торцами отделяют пешеходную дорожку от места отдыха. Радиусные секции изготавливают под план двора и устанавливают надолго.',2500,750,600,4,65000,100000,10000,16000]]
+const atlas=new Image();atlas.src='atlas.png'
+function draft(i){
+const [,,,w,d,h,n]=cards[i],round=i===2,mob=i===1,arc=i===3,k=round?.30:375/w,W=w*k,D=d*k,H=h*k,X=233-W/2,Y=205-H,B=505-D/2,S=580-D/2
+let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 690" stroke="#151a20" stroke-width="1.7" fill="none"><defs><pattern id="cut" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke-width=".8"/></pattern></defs>'
+function l(x,y,a,b,w=1,dash=''){out+='<path stroke-width="'+w+'" stroke-dasharray="'+(dash||'none')+'" d="M'+x+' '+y+'L'+a+' '+b+'"/>'}
+function r(x,y,w,h,t=0,f='none',s=1.8){out+='<rect stroke-width="'+s+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+t+'" fill="'+f+'"/>'}
+function circle(x,y,z,w=1.4){out+='<circle cx="'+x+'" cy="'+y+'" r="'+z+'" stroke-width="'+w+'"/>'}
+function txt(x,y,v,size=17,angle=0){out+='<text transform="translate('+x+' '+y+') rotate('+angle+')" font-family="Arial" font-size="'+size+'" text-anchor="middle" fill="#14191c" stroke="none">'+v+'</text>'}
+function dim(x,y,a,b,t,z){
+let v=x===a
+if(v){l(x,y,z+6,y);l(a,b,z+6,b);l(z,y-6,z,b+6);for(let q of [y,b])l(z-4,q+4,z+4,q-4,2);txt(z-5,(y+b)/2,t,18,-90)}
+else{l(x,y,x,z+6);l(a,b,a,z+6);l(x-6,z,a+6,z);for(let q of [x,a])l(q-4,z+4,q+4,z-4,2);txt((x+a)/2,z-5,t,18)}
+}
+r(3,3,754,684,0,'white',1)
+txt(234,25,'Вид спереди',16);txt(579,25,'Разрез А–А',16)
+r(X,Y,W,H);r(X,Y,W,8);r(X,195,W,10)
+let panels=round?14:arc?19:mob?3:12
+for(let j=1;j<panels;j++){
+let x=X+W*(round?(1-Math.cos(Math.PI*j/panels))/2:j/panels)
+l(x,Y+8,x,195,1);if(!mob){circle(x-3,Y+14,1,.8);circle(x-3,189,1,.8)}
+}
+for(let j=0;j<n;j++){
+let x=X+(j+.5)*W/n
+l(x,Y-4,x,211,.9,'12 3 2 3')
+}
+if(mob){
+r(X,205,W,9,0,'url(#cut)')
+for(let x of [X+29,X+W-29]){r(x-14,214,28,5);circle(x,234,14);circle(x,234,9);circle(x,234,3);l(x-8,219,x-4,234,2);l(x+8,219,x+4,234,2)}
+}else for(let x of [X+15,X+W-41])r(x,205,26,6)
+dim(X+W,Y,X+W,205,h,459);dim(X,205,X+W,205,round?'Ø'+w:w,286)
+r(S,Y,D,H,0,'url(#cut)');r(S+9,Y-1,D-18,H-9,0,'white')
+r(S-3,Y,15,7,0,'url(#cut)');r(S+D-12,Y,15,7,0,'url(#cut)')
+l(S+9,Y+19,S+D-9,Y+19);l(S+9,173,S+D-9,173)
+for(let x=S+15;x<S+D-12;x+=9){for(let y=Y+24;y<171;y+=8)l(x+Math.sin(y+x)*3,y,x+2,y-1,.8)
+for(let y=180;y<195;y+=9)circle(x,y,2.4,.8)}
+r(574,196,12,10,0,'white',.5)
+if(mob){r(S,205,D,9,0,'url(#cut)');for(let x of [S+19,S+D-19]){r(x-6,214,12,13);r(x-8,220,16,28,4, 'white');r(x-4,221,8,26,2)}}
+dim(S,205,S+D,205,round?'Ø'+d:d,286)
+for(let [x,y,j] of [[S+4,Y+11,1],[579,Y+29,2],[598,186,3],[580,201,4]]){l(x,y,697,45+(j-1)*63);circle(x,y,2);l(697,45+(j-1)*63,727,45+(j-1)*63);txt(712,40+(j-1)*63,j)}
+txt(232,337,'Вид сверху',16)
+for(let a of [0,5,10])r(X+a,B+a,W-2*a,D-2*a,round||arc?D/2-a:0,'none',a?1:2)
+l(X-12,505,X+W+12,505,1,'18 4 2 4')
+for(let j=0;j<n;j++){
+let x=X+W*(j+.5)/n
+circle(x,505,Math.min(D*.32,W/n*.38));circle(x,505,5);l(x,B-10,x,B+D+12,1,'14 3 2 3')
+}
+let ax=233
+for(let y of [B-15,B+D+15]){l(ax,y-9,ax,y+9,3);l(ax+19,y,ax,y,1.8);l(ax+7,y-3,ax,y,2);l(ax+7,y+3,ax,y,2);txt(ax+31,y+5,'А')}
+dim(X+W,B,X+W,B+D,round?'Ø'+d:d,459)
+txt(609,337,'Элементы кашпо',16)
+;['Стенка корпуса','Посадочный грунт','Дренажный слой','Отвод воды'].forEach((v,j)=>{let y=376+j*34;circle(503,y,11);txt(503,y+5,j+1,15);txt(618,y+6,v,17)})
+txt(609,540,'Окружности на плане',16);txt(609,562,'обозначают места посадки.',16)
+l(3,636,757,636,1.7);l(475,636,475,687);l(640,636,640,687)
+txt(238,667,'Кашпо. Общий вид без растений',19);txt(558,666,'Размеры в мм',16);txt(698,666,'ЭП–0'+(i+1),17)
+return out+'</svg>'}
+let book=document.createElement('dialog');document.body.append(book);book.id='book'
+function card(i){
+let [name,where,description,w,d,h,n,low,high,a,b]=cards[i],total=(N,l)=>Math.ceil(((N*((l?low+a:high+b)+n*3600)+(l?4000:8000))*1.1)/1000),money=x=>x.toLocaleString("ru-RU"),range=N=>money(total(N,true)*1000)+"–"+money(total(N,false)*1000),count=Math.ceil(10000/w)
+return `<article><h2>${name} изгородь</h2>
+<div class="figs"><figure>${draft(i)}<figcaption>Габаритный чертёж · эскизный проект</figcaption></figure><figure><canvas class="view" data-i="${i}" width="648" height="487"></canvas><figcaption>Визуализация из атласа</figcaption></figure></div>
+<div class="facts"><div><b>${where}</b><p>${description}</p><small>${i===2?'Ø 600 × 560':w+' × '+d+' × '+h} мм · ${n} ${['','туя','','туи','туи'][n]} «Смарагд» высотой 1–1,2 м</small></div>
+<table class="estimate"><thead><tr><th>Москва, 2027 год</th><th>Оценка, ₽</th></tr></thead><tbody>
+<tr><td>Корпус${i===1?' с ходовой частью':''}</td><td>${money(low)}–${money(high)}</td></tr>
+<tr><td>Туи, ${n} шт.</td><td>${money(n*3600)}</td></tr>
+<tr><td>Грунт, дренаж и посадка</td><td>${money(a)}–${money(b)}</td></tr>
+<tr><td>Доставка и разгрузка</td><td>4 000–8 000</td></tr>
+<tr><th>Один модуль</th><th>${range(1)}</th></tr>
+<tr><th>Ряд около 10 м (${count} шт.)</th><th>${range(count)}</th></tr>
+</tbody></table></div><p class="note">Итоги включают запас 10 % и округлены вверх до тысячи рублей. Доставка учтена один раз на заказ. Подготовка площадки и уход в расчёт не входят.</p></article>`
+}
+function pictures(root){
+for(let a of root.querySelectorAll('.view')){let i=+a.dataset.i;let paint=()=>a.getContext('2d').drawImage(atlas,[90,889,90,899][i],i<2?170:861,648,487,0,0,648,487)
+if(atlas.naturalWidth)paint();else atlas.addEventListener('load',paint,{once:true})}}
+function catalog(i){
+mode='catalog';book.innerHTML=card(i)+'<footer><button id="back">В меню</button><button id="paper">Памятка PDF</button><button id="prev">←</button><b>'+(i+1)+' / 4</b><button id="forward">→</button></footer>'
+book.querySelector('figure svg').onclick=()=>{let z=document.createElement('dialog');z.style='padding:4px;width:min(96vw,99dvh);background:white;cursor:zoom-out';z.innerHTML=draft(i);document.body.append(z);z.onclick=()=>z.close();z.onclose=()=>z.remove();z.showModal()};pictures(book);if(!book.open)book.showModal();book.scrollTop=0
+$('prev').onclick=()=>catalog((i+3)%4);$('forward').onclick=()=>catalog((i+1)%4)
+$('back').onclick=()=>{book.close();menu()};$('paper').onclick=()=>window.open('guide.pdf','_blank','noopener')
+}
+book.oncancel=()=>{setTimeout(menu,0)}
+function advance(){mode='game';generate((level+1)%6);draw(performance.now())}
+$('next').onclick=()=>{if(level<5)return advance();mode='end';illustration();show('Все шесть кварталов защищены!','Посмотрите, какие живые изгороди можно разместить на настоящей улице.','Открыть каталог',()=>catalog(0),'Играть заново',advance)}
+modal.oncancel=e=>{if(mode==='victory'){e.preventDefault();modal.close();menu();return}if(mode==='catalog'){e.preventDefault();menu()}else mode='game'}
+$('help').onclick=guide
+let menuButton=document.createElement('button');menuButton.textContent='Меню';menuButton.onclick=menu;$('help').after(menuButton)
+let paging=document.createElement('div');paging.id='paging';$('example').after(paging)
+conifer.onload=()=>{refresh();if(modal.open)illustration()};city.onload=()=>{ground();draw(0);if(modal.open)illustration()};generate(0);draw(0);menu();requestAnimationFrame(frame)
+</script>
+<style>
+#paging{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:bold}
+#paging button{width:44px;margin:6px 0}
+dialog:has(#other:not([hidden])) #paging{display:none}
+dialog:has(#other[hidden]) #example{max-height:34dvh;object-fit:contain}
+dialog{max-height:95dvh}
+@media(max-width:540px){header button{padding:0 6px;font-size:13px;height:32px}h1{font-size:17px}.stat svg{width:18px}}
+</style><style>
+body{background-color:#e9e5d9;background-image:radial-gradient(#bcb5a966 1px,transparent 1px);color:#24363d}h1,h2{font-family:Georgia,serif}#board{outline:3px solid #293c43;box-shadow:0 6px #293c43;border-radius:10px}nav,button,dialog{border-color:#34474a;box-shadow:0 3px #34474a;border-radius:8px}#tray button{background:#e2e5d5}.level,.go{background:#2b4852}.go:hover{background:#355d65}dialog{border:2px solid #34474a}#book{width:min(94vw,880px);padding:20px 26px;text-align:left;background:#fffcf3}#book h2{margin:4px 0 12px;font-size:30px}.over{font-size:12px;letter-spacing:2px;color:#516861;font-weight:bold}
+.figs,.facts{display:grid;grid-template-columns:1fr 1fr;gap:18px}figure{margin:0;text-align:center}figure svg,figure canvas{height:min(32dvh,310px);width:100%;display:block;object-fit:cover}figure svg{background:linear-gradient(#708c9b12 1px,transparent 1px),linear-gradient(90deg,#708c9b12 1px,transparent 1px),#f1f4ef;background-size:14px 14px}figcaption{font-size:13px;margin:6px;color:#546769}.facts{margin:12px 0;grid-template-columns:1.55fr 1fr}.facts p{margin:5px 0;font-size:15px}footer{display:flex;align-items:center;gap:12px}footer button{margin:12px 0 2px;width:auto}#prev{margin-left:auto}
+@media(max-width:640px){#book{padding:14px}#book h2{font-size:22px}figure svg,figure canvas{height:36vw;object-fit:contain}.facts{display:block}.cost{margin-top:10px}.figs{gap:4px}footer{font-size:12px;gap:5px}footer button{padding:0 7px}}
+@page{size:A4 landscape;margin:12mm}
+@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main,dialog,#ghost{display:none!important}article{break-after:page}article:last-child{break-after:auto}figure svg,figure canvas{height:330px}.facts p{font-size:17px}details{font-size:13px}a{color:inherit}}
+</style><style>
+#book{background:white;max-width:980px;width:96vw;color:#181818}
+#book .over{color:#222}#book h2{font-family:Arial;font-size:25px}figure svg{background:white;cursor:zoom-in}
+.facts{grid-template-columns:1fr 1.15fr;gap:24px}
+.estimate{border-collapse:collapse;font:14px Arial;width:100%;color:black;background:white;align-self:start}
+.estimate td,.estimate th{border:1px solid black;padding:4px 7px;text-align:left}
+.estimate :is(td,th):last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;margin:6px 0}
+#tip{height:30px;font-size:13px}
+@media(max-width:650px){.estimate{font-size:12px;margin-top:8px}.estimate td,.estimate th{padding:4px}.facts{display:block}#tip{font-size:11px;padding:3px}.row{gap:4px}}
+@media print{figure svg,figure canvas{height:395px}h2{font-family:Arial;font-size:25px;margin:3px 0}.facts p{font-size:16px}.facts{margin:5px 0}.estimate{font-size:14px}.note{font-size:13px}figcaption{margin:3px}.over{color:black}figure canvas{object-fit:contain}}
+</style><style>
+article,#book, #book button{color:#000;font-family:Arial,sans-serif}
+article h2,#book h2{color:black;font:bold 22px Arial;text-align:left;margin:0 0 12px}
+article figcaption,.facts small,.note{font:14px/1.3 Arial;color:black}
+.facts p,.facts b,.estimate{font-size:15px;line-height:1.28}
+#book{border:0;border-radius:4px;box-shadow:none;padding:22px}
+#book button{background:white;border:1px solid black;box-shadow:none;border-radius:4px;font-size:15px}
+#book button:hover{background:#eee}
+#book .view{object-fit:contain}
+@media print{figure svg,figure canvas{height:362px}article h2{font-size:21px}.facts p,.facts b,.estimate{font-size:15px}.note{margin-top:8px}}
+@media(max-width:600px){#book{padding:12px}.estimate,#book button{font-size:13px}}
+</style></html>
+
+
+
